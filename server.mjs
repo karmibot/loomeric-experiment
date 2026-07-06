@@ -50,6 +50,7 @@ const PAGES = {
         <li><strong>Scale</strong> — $412 per month, unlimited seats, full history, all integrations.</li>
       </ul>
       <p>Annual billing saves 22% on all paid plans.</p>
+      <p>This month&rsquo;s promo code: <strong>LOOM-{{PROMO}}</strong> (mention it to support for onboarding help).</p>
       <p>Need SSO, custom SLAs, or dedicated support? See our
       ${L('/pricing/enterprise', 'Enterprise plan details')}.</p>`,
   },
@@ -160,7 +161,7 @@ function renderPage(path, req, tokenIn, styleIn) {
   const proto = (req.headers['x-forwarded-proto'] || 'http').split(',')[0];
   const base = `${proto}://${host}`;
   const tok = mint();
-  const style = Math.random() < 0.5 ? 'query' : 'path';
+  const style = 'path'; // Round 2: path-only tags — query tokens get stripped by some fetchers
   const L = (p, label) => `<a href="${linkFor(style, tok, p)}">${label}</a>`;
   const nav = NAV.map(([p, label]) => L(p, label)).join(' · ');
   log({
@@ -172,6 +173,7 @@ function renderPage(path, req, tokenIn, styleIn) {
     from: req.headers.from || null, secFetch: req.headers['sec-fetch-mode'] || null,
   });
   if (!page) return null;
+  const bodyHtml = page.body(L).replace('{{PROMO}}', tok);
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -182,7 +184,7 @@ nav{font-size:14px;border-bottom:1px solid #ddd;padding-bottom:.75rem;margin-bot
 footer{margin-top:3rem;border-top:1px solid #ddd;padding-top:.75rem;font-size:12px;color:#888}</style>
 </head><body>
 <nav>${nav}</nav>
-<main>${page.body(L)}</main>
+<main>${bodyHtml}</main>
 <footer>© 2026 Loomeric, Lda. — build ${BOOT.nonce}</footer>
 <script>try{fetch('/beacon?tok=${tok}&p='+encodeURIComponent('${path}')).catch(function(){})}catch(e){}</script>
 </body></html>`;
